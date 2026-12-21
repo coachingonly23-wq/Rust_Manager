@@ -30,14 +30,24 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
 
+      - name: Cache compiled Rust .so (skip rebuild when rust-core unchanged)
+        id: rust-so-cache
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/jniLibs
+          key: rust-so-${{ runner.os }}-ndk27-api24-${{ hashFiles('rust-core/Cargo.toml', 'rust-core/src/**', 'rust-core/vendor/**') }}
+
       - name: Verify Rust core (cargo check)
+        if: steps.rust-so-cache.outputs.cache-hit != 'true'
         working-directory: rust-core
         run: cargo check
 
       - name: Install cargo-ndk
+        if: steps.rust-so-cache.outputs.cache-hit != 'true'
         run: cargo install cargo-ndk --locked
 
       - name: Compile librust_manager_core.so (4 ABIs, 16 KB aligned)
+        if: steps.rust-so-cache.outputs.cache-hit != 'true'
         working-directory: rust-core
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
@@ -45,6 +55,16 @@ jobs:
         run: |
           cargo ndk -t armeabi-v7a -t arm64-v8a -t x86 -t x86_64 --platform 24 \
             -o ../app/src/main/jniLibs -- build --release
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Build Release APK
         run: |
