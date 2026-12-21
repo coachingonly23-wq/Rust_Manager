@@ -135,9 +135,14 @@ fn parse(payload: &[u8], start: usize, end: usize, t: &Tables, p: &mut Parsed) -
                     }
                     base + (hi << 4 | lo as usize)
                 } else if nb > 32 {
-                    let hi = b.read(nb - 32) as usize;
+                    let hi = b.read(nb - 32) as u64;
                     b.refill();
-                    base + (hi << 32 | b.read(32) as usize)
+                    let lo = b.read(32) as u64;
+                    let dist64 = (base as u64).saturating_add((hi << 32) | lo);
+                    match usize::try_from(dist64) {
+                        Ok(v) => v,
+                        Err(_) => break Err(Error::Unsupported("distance exceeds 32-bit address space")),
+                    }
                 } else {
                     base + b.read(nb) as usize
                 }
