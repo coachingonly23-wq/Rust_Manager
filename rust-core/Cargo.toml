@@ -15,11 +15,11 @@ lzma-rs = "0.3"
 md-5 = "0.10"
 memchr = "2.7"
 memmap2 = "0.9"
-apkscope-core = { path = "vendor/apkscope-core" }
+# apkscope-core = { path = "vendor/apkscope-core" }
 rarchive = { path = "vendor/rarchive" }
 rv-tools = { path = "vendor/rv-tools" }
 ruzstd = "0.9"
-sevenz-rust2 = { version = "0.27", default-features = false }
+sevenz-rust2 = { version = "0.27", default-features = false, features = ["util"] }
 sha1 = "0.10"
 sha2 = "0.10"
 tar = "0.4"

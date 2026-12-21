@@ -209,7 +209,13 @@ pub fn clone_apk_rust(
     let tmp_str = tmp_dir.to_string_lossy().into_owned();
 
     let res = (|| -> Result<String, String> {
-        crate::fs_ops::extract_zip_to_dir(src_apk, &tmp_str)?;
+        let src_file = fs::File::open(src_apk).map_err(|e| format!("Open APK failed: {e}"))?;
+        let src_meta = src_file.metadata().map_err(|e| e.to_string())?;
+        if src_meta.len() < 22 || src_meta.len() > crate::MAX_ENGINE_MMAP_BYTES {
+            return Err("APK size out of mmap range".to_string());
+        }
+        let src_mmap = unsafe { memmap2::Mmap::map(&src_file) }.map_err(|e| e.to_string())?;
+        crate::fs_ops::extract_zip_to_dir(&src_mmap[..], &tmp_str)?;
         // Strip old signatures
         let meta_inf = tmp_dir.join("META-INF");
         if meta_inf.is_dir() {
