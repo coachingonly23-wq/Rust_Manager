@@ -1,0 +1,12 @@
+/workspaces/Rust_Manager/rust-core/target/debug/build/tar/0fb27a4d03aa7263/out/tar-0fb27a4d03aa7263.d: /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/lib.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/archive.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/builder.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/entry.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/entry_type.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/error.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/header.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/pax.rs
+
+/workspaces/Rust_Manager/rust-core/target/debug/build/tar/0fb27a4d03aa7263/out/libtar-0fb27a4d03aa7263.rmeta: /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/lib.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/archive.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/builder.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/entry.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/entry_type.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/error.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/header.rs /home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/pax.rs
+
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/lib.rs:
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/archive.rs:
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/builder.rs:
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/entry.rs:
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/entry_type.rs:
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/error.rs:
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/header.rs:
+/home/codespace/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tar-0.4.47/src/pax.rs:
