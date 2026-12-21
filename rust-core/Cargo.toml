@@ -15,7 +15,7 @@ lzma-rs = "0.3"
 md-5 = "0.10"
 memchr = "2.7"
 memmap2 = "0.9"
-# apkscope-core = { path = "vendor/apkscope-core" }
+# apkscope-core = { path = "vendor/apkscope-core" } # unused currently; kept vendored for future reference
 rarchive = { path = "vendor/rarchive" }
 rv-tools = { path = "vendor/rv-tools" }
 ruzstd = "0.9"

@@ -22,6 +22,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -62,9 +63,14 @@ class MainActivity : AppCompatActivity() {
     private val selectedPaths = linkedSetOf<String>()
 
     private lateinit var filterBar: LinearLayout
+    private lateinit var activeTitleView: TextView
     private lateinit var activeSubTitle: TextView
     private lateinit var leftPathView: TextView
     private lateinit var rightPathView: TextView
+    private lateinit var leftChip: LinearLayout
+    private lateinit var rightChip: LinearLayout
+    private lateinit var leftChipIcon: ImageView
+    private lateinit var rightChipIcon: ImageView
     private lateinit var leftMetaView: TextView
     private lateinit var rightMetaView: TextView
     private lateinit var leftPane: LinearLayout
@@ -99,47 +105,26 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(bgColor)
         }
 
-        // 1. TOP BAR (48dp — exact HTML .topbar style)
+        // 1. TOP BAR + DUAL-PANE PATH CHIP STRIP (AP Manager activity_main.xml style)
+        val topContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(topBarColor)
+        }
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(topBarColor)
-            setPadding(dp(6), 0, dp(6), 0)
+            setPadding(dp(6), dp(2), dp(6), dp(2))
         }
-        topBar.addView(topBtn("☰", fgColor) { promptDrawer() })
+        topBar.addView(iconActionBtn(com.rustmanager.app.R.drawable.ic_mt_menu, fgColor, "Menu") { promptDrawer() })
 
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(4)
-            }
-        }
-        val titleRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        titleRow.addView(TextView(this).apply {
-            text = "Rust Manager "
-            setTextColor(fgColor)
-            typeface = Typeface.DEFAULT_BOLD
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-        })
-        titleRow.addView(TextView(this).apply {
-            val rootStatus = if (RustCore.isAvailable) RustCore.checkRoot() else "NO .SO"
-            text = when {
-                rootStatus.startsWith("ROOT_AVAILABLE") -> "ROOT"
-                RustCore.isAvailable -> "RUST"
-                else -> "NO .SO"
-            }
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(5), dp(1), dp(5), dp(1))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor(if (RustCore.isAvailable) "#2E7D32" else "#C62828"))
-                cornerRadius = dp(4).toFloat()
+                marginStart = dp(6)
+                marginEnd = dp(4)
             }
             setOnClickListener {
+                val rootStatus = if (RustCore.isAvailable) RustCore.checkRoot() else "NO .SO"
                 val shizukuStatus = runCatching {
                     when {
                         !rikka.shizuku.Shizuku.pingBinder() -> "Shizuku: not running"
@@ -152,39 +137,69 @@ class MainActivity : AppCompatActivity() {
                 }.getOrDefault("Shizuku: unavailable")
                 Toast.makeText(this@MainActivity, "$rootStatus\n$shizukuStatus", Toast.LENGTH_LONG).show()
             }
-        })
+        }
+        activeTitleView = TextView(this).apply {
+            text = activeDir().name.ifEmpty { "Rust Manager" }
+            setTextColor(fgColor)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            setSingleLine(true)
+            ellipsize = TextUtils.TruncateAt.END
+        }
         activeSubTitle = TextView(this).apply {
             setTextColor(mutedColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-            typeface = Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             setSingleLine(true)
             ellipsize = TextUtils.TruncateAt.START
         }
-        titleCol.addView(titleRow)
+        titleCol.addView(activeTitleView)
         titleCol.addView(activeSubTitle)
         topBar.addView(titleCol)
 
-        topBar.addView(topBtn("⌕", fgColor) { toggleFilterBar() })
-        topBar.addView(topBtn("◐", fgColor) { promptTheme() })
-        val toolsPill = Button(this).apply {
-            text = "Tools"
-            isAllCaps = false
-            setTextColor(Color.parseColor("#111111"))
-            typeface = Typeface.DEFAULT_BOLD
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            minWidth = 0; minimumWidth = 0
-            minHeight = 0; minimumHeight = 0
-            setPadding(dp(10), dp(5), dp(10), dp(5))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#FF9800"))
-                cornerRadius = dp(6).toFloat()
-            }
-            setOnClickListener { promptTools() }
+        topBar.addView(iconActionBtn(com.rustmanager.app.R.drawable.ic_mt_search, fgColor, "Search") { toggleFilterBar() })
+        topBar.addView(iconActionBtn(com.rustmanager.app.R.drawable.ic_mt_theme, fgColor, "Theme") { promptTheme() })
+        topBar.addView(iconActionBtn(com.rustmanager.app.R.drawable.ic_mt_more, fgColor, "Tools") { promptTools() })
+        topContainer.addView(topBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
+
+        // Dual-pane path chip strip (28dp tall, AP Manager style)
+        val chipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(6), 0, dp(6), dp(6))
         }
-        topBar.addView(toolsPill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(30)).apply {
-            marginStart = dp(4)
-        })
-        root.addView(topBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
+        leftChipIcon = ImageView(this).apply {
+            setImageResource(com.rustmanager.app.R.drawable.ic_mt_folder)
+            layoutParams = LinearLayout.LayoutParams(dp(14), dp(14))
+        }
+        rightChipIcon = ImageView(this).apply {
+            setImageResource(com.rustmanager.app.R.drawable.ic_mt_folder)
+            layoutParams = LinearLayout.LayoutParams(dp(14), dp(14))
+        }
+        leftPathView = pathHeaderView(0)
+        rightPathView = pathHeaderView(1)
+        leftMetaView = metaView()
+        rightMetaView = metaView()
+        leftChip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(6), 0)
+            addView(leftChipIcon)
+            addView(leftPathView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
+            addView(leftMetaView)
+            setOnClickListener { setActive(0) }
+        }
+        rightChip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(6), 0)
+            addView(rightChipIcon)
+            addView(rightPathView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
+            addView(rightMetaView)
+            setOnClickListener { setActive(1) }
+        }
+        chipRow.addView(leftChip, LinearLayout.LayoutParams(0, dp(28), 1f).apply { marginEnd = dp(3) })
+        chipRow.addView(rightChip, LinearLayout.LayoutParams(0, dp(28), 1f).apply { marginStart = dp(3) })
+        topContainer.addView(chipRow)
+        root.addView(topContainer)
         root.addView(divider(borderColor))
 
         // 2. COLLAPSIBLE QUICK FILTER BAR (exact HTML .filter-bar)
@@ -218,24 +233,20 @@ class MainActivity : AppCompatActivity() {
         })
         root.addView(filterBar)
 
-        // 3. DUAL-PANE EXPLORER (2dp active accent border — exact HTML .pane.active)
+        // 3. DUAL-PANE EXPLORER (Clean MT Manager / AP Manager split with 1dp center divider)
         val panes = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(borderColor)
-            setPadding(dp(1), dp(1), dp(1), dp(1))
+            setBackgroundColor(surfaceColor)
         }
         leftAdapter = FileAdapter(0)
         rightAdapter = FileAdapter(1)
-        leftPathView = pathHeaderView(0)
-        rightPathView = pathHeaderView(1)
-        leftMetaView = metaView()
-        rightMetaView = metaView()
-        leftPane = buildPane(0, leftPathView, leftMetaView, leftAdapter)
-        rightPane = buildPane(1, rightPathView, rightMetaView, rightAdapter)
+        leftPane = buildPane(0, leftAdapter)
+        rightPane = buildPane(1, rightAdapter)
 
-        panes.addView(leftPane, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-            marginEnd = dp(2)
-        })
+        panes.addView(leftPane, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        panes.addView(View(this).apply {
+            setBackgroundColor(borderColor)
+        }, LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT))
         panes.addView(rightPane, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         root.addView(panes, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
@@ -244,19 +255,19 @@ class MainActivity : AppCompatActivity() {
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(surfaceColor)
+            setBackgroundColor(topBarColor)
         }
-        bottomBar.addView(bottomBtn("＋", "Add") { promptNewItem() }, weight1())
-        bottomBar.addView(bottomBtn("☑", "Select") { toggleMultiSelect() }, weight1())
+        bottomBar.addView(bottomBtn("+", "New") { promptNewItem() }, weight1())
+        bottomBar.addView(bottomBtn("✓", "Select") { toggleMultiSelect() }, weight1())
         bottomBar.addView(bottomBtn("★", "Marks") { promptBookmarks() }, weight1())
         bottomBar.addView(bottomBtn("⇄", "Sync") {
             if (activeSide == 0) rightDir = leftDir else leftDir = rightDir
             refreshBoth()
         }, weight1())
-        bottomBar.addView(bottomBtn("◫", "Apps") { promptInstalledApps() }, weight1())
-        bottomBar.addView(bottomBtn("›_", "Term") { promptTerminal() }, weight1())
+        bottomBar.addView(bottomBtn("⊞", "Apps") { promptInstalledApps() }, weight1())
+        bottomBar.addView(bottomBtn(">_", "Term") { promptTerminal() }, weight1())
         bottomBar.addView(bottomBtn("↑", "Up") { goUp(activeSide) }, weight1())
-        root.addView(bottomBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
+        root.addView(bottomBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)))
 
         setContentView(root)
         ensureStoragePermission()
@@ -264,24 +275,14 @@ class MainActivity : AppCompatActivity() {
         refreshBoth()
     }
 
-    private fun buildPane(side: Int, pathView: TextView, metaView: TextView, adapter: FileAdapter): LinearLayout =
+    private fun buildPane(side: Int, adapter: FileAdapter): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val head = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(surfaceColor)
-                setPadding(dp(6), dp(5), dp(6), dp(5))
-                addView(pathView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(metaView)
-                setOnClickListener { setActive(side) }
-            }
-            addView(head)
-            addView(divider(borderColor))
             val rv = RecyclerView(this@MainActivity).apply {
                 layoutManager = LinearLayoutManager(this@MainActivity)
                 this.adapter = adapter
-                setBackgroundColor(panelColor)
+                setBackgroundColor(surfaceColor)
+                addItemDecoration(androidx.recyclerview.widget.DividerItemDecoration(this@MainActivity, LinearLayout.VERTICAL))
             }
             addView(rv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             setOnClickListener { setActive(side) }
@@ -308,17 +309,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateActiveHighlight() {
-        leftPane.background = paneBorder(activeSide == 0)
-        rightPane.background = paneBorder(activeSide == 1)
-        leftPathView.setTextColor(if (activeSide == 0) accentColor else mutedColor)
-        rightPathView.setTextColor(if (activeSide == 1) accentColor else mutedColor)
+        val leftAct = activeSide == 0
+        leftChip.background = chipBg(leftAct)
+        rightChip.background = chipBg(!leftAct)
+        leftChipIcon.setColorFilter(if (leftAct) accentColor else mutedColor)
+        rightChipIcon.setColorFilter(if (!leftAct) accentColor else mutedColor)
+        leftPathView.setTextColor(if (leftAct) fgColor else mutedColor)
+        rightPathView.setTextColor(if (!leftAct) fgColor else mutedColor)
+        leftPathView.typeface = if (leftAct) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        rightPathView.typeface = if (!leftAct) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        activeTitleView.text = activeDir().name.ifEmpty { "Rust Manager" }
         activeSubTitle.text = activeDir().absolutePath
     }
 
-    private fun paneBorder(active: Boolean) = GradientDrawable().apply {
-        setColor(panelColor)
-        setStroke(dp(if (active) 2 else 1), if (active) accentColor else borderColor)
+    private fun chipBg(active: Boolean) = GradientDrawable().apply {
+        setColor(if (active) panelColor else Color.TRANSPARENT)
+        cornerRadius = dp(6).toFloat()
+        setStroke(dp(1), if (active) accentColor else borderColor)
     }
+
+    private fun iconActionBtn(resId: Int, tint: Int, desc: String, onClick: () -> Unit): ImageView =
+        ImageView(this).apply {
+            setImageResource(resId)
+            setColorFilter(tint)
+            contentDescription = desc
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            val tv = TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) {
+                setBackgroundResource(tv.resourceId)
+            }
+            setOnClickListener { onClick() }
+        }
 
     private fun toggleMultiSelect() {
         if (multiSelect && selectedPaths.isNotEmpty()) {
@@ -793,6 +816,7 @@ class MainActivity : AppCompatActivity() {
         val lower = f.name.lowercase(Locale.ROOT)
         when {
             lower.endsWith(".apk") || lower.endsWith(".apks") || lower.endsWith(".xapk") || lower.endsWith(".apkm") -> showApkMenu(f)
+            isArchiveFile(lower) -> showArchiveMenu(f)
             lower.endsWith(".so") -> showSoMenu(f)
             lower.endsWith(".dex") -> showDexClasses(f)
             lower.endsWith(".arsc") -> showArscMenu(f)
@@ -805,12 +829,91 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isArchiveFile(lower: String): Boolean =
+        lower.endsWith(".zip") || lower.endsWith(".jar") || lower.endsWith(".tar")
+            || lower.endsWith(".tgz") || lower.endsWith(".tar.gz") || lower.endsWith(".tar.xz")
+            || lower.endsWith(".txz") || lower.endsWith(".xz") || lower.endsWith(".gz")
+            || lower.endsWith(".7z") || lower.endsWith(".zst") || lower.endsWith(".zstd")
+            || lower.endsWith(".rar")
+
+    private fun isExtraArchive(lower: String): Boolean =
+        lower.endsWith(".tar") || lower.endsWith(".tgz") || lower.endsWith(".tar.gz")
+            || lower.endsWith(".tar.xz") || lower.endsWith(".txz") || lower.endsWith(".xz")
+            || lower.endsWith(".gz") || lower.endsWith(".7z") || lower.endsWith(".zst")
+            || lower.endsWith(".zstd") || lower.endsWith(".rar")
+
+    private fun viewArchiveInPane(archive: File) {
+        Toast.makeText(this, "Opening ${archive.name}...", Toast.LENGTH_SHORT).show()
+        io.execute {
+            val safeName = archive.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val viewDir = File(cacheDir, "rm_view_$safeName")
+            viewDir.deleteRecursively()
+            viewDir.mkdirs()
+            val lower = archive.name.lowercase(Locale.ROOT)
+            val res = if (isExtraArchive(lower)) {
+                RustCore.extractExtraArchive(archive, viewDir)
+            } else {
+                RustCore.extractZip(archive, viewDir)
+            }
+            runOnUiThread {
+                if (viewDir.listFiles().isNullOrEmpty()) {
+                    Toast.makeText(this, "Could not open ${archive.name}: ${res ?: "empty"}", Toast.LENGTH_LONG).show()
+                } else {
+                    navigateTo(viewDir)
+                    Toast.makeText(this, "Viewing ${archive.name} (tap Back/Up to return)", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun showArchiveMenu(archive: File) {
+        AlertDialog.Builder(this)
+            .setTitle(archive.name)
+            .setItems(arrayOf(
+                "View (Browse Contents in Pane)",
+                "Extract Here (Pure Rust)",
+                "Search Inside Archive (Rust)",
+                "Hex View (Rust)"
+            )) { _, which ->
+                when (which) {
+                    0 -> viewArchiveInPane(archive)
+                    1 -> {
+                        val outDir = File(archive.parentFile, archive.nameWithoutExtension)
+                        val lower = archive.name.lowercase(Locale.ROOT)
+                        runAsync("Extract: ${archive.name}") {
+                            val r = if (isExtraArchive(lower)) RustCore.extractExtraArchive(archive, outDir)
+                            else RustCore.extractZip(archive, outDir)
+                            runOnUiThread { refreshBoth() }
+                            "${r ?: "Extract failed"}\nOutput: ${outDir.absolutePath}"
+                        }
+                    }
+                    2 -> {
+                        val inp = EditText(this).apply { hint = "Search text inside archive..."; setSingleLine(true) }
+                        AlertDialog.Builder(this)
+                            .setTitle("Search: ${archive.name}")
+                            .setView(inp)
+                            .setPositiveButton("Search") { _, _ ->
+                                val q = inp.text.toString()
+                                if (q.isNotEmpty()) runAsync("Search: $q") {
+                                    RustCore.searchArchive(archive, q, 300)?.ifEmpty { "No matches." } ?: "Search failed"
+                                }
+                            }
+                            .setNegativeButton("Cancel", null)
+                            .show()
+                    }
+                    3 -> runAsync("Hex: ${archive.name}") { RustCore.hexDump(archive, 0L, 16384) ?: "Empty/failed" }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
     private fun onFileLongClick(side: Int, f: File): Boolean {
         if (f.name == "..") return false
         setActive(side)
         val otherDir = if (side == 0) rightDir else leftDir
         val cmpLabel = if (compareFileA == null) "Mark for Diff Compare (Rust)" else "Diff vs ${compareFileA?.name} (Rust)"
-        val opts = arrayOf(
+        val opts = mutableListOf(
             "Open",
             "Hex View (Rust)",
             "Properties & Chmod",
@@ -819,12 +922,16 @@ class MainActivity : AppCompatActivity() {
             "Move to ${otherDir.name}",
             "Rename",
             "Delete",
-            "Extract ZIP (Rust)",
+            "Extract Archive (Rust)",
             "Compress → ZIP (Rust)"
         )
+        if (f.isDirectory) {
+            opts.add("Build Folder → APK (Pure Rust)")
+            opts.add("Build Smali Folder → DEX (Pure Rust)")
+        }
         AlertDialog.Builder(this)
             .setTitle(f.name)
-            .setItems(opts) { _, idx ->
+            .setItems(opts.toTypedArray()) { _, idx ->
                 when (idx) {
                     0 -> onFileClick(side, f)
                     1 -> if (f.isFile) runAsync("Hex: ${f.name}") { RustCore.hexDump(f, 0L, 16384) ?: "Empty/failed" }
@@ -872,17 +979,32 @@ class MainActivity : AppCompatActivity() {
                     8 -> if (f.isFile) {
                         val outDir = File(f.parentFile, f.nameWithoutExtension)
                         val lower = f.name.lowercase(Locale.ROOT)
-                        val isExtra = lower.endsWith(".tar") || lower.endsWith(".tgz") || lower.endsWith(".tar.gz")
-                            || lower.endsWith(".tar.xz") || lower.endsWith(".txz") || lower.endsWith(".xz") || lower.endsWith(".gz")
-                            || lower.endsWith(".7z") || lower.endsWith(".zst") || lower.endsWith(".zstd") || lower.endsWith(".rar")
                         runAsync("Extract: ${f.name}") {
-                            if (isExtra) RustCore.extractExtraArchive(f, outDir) ?: "Failed"
-                            else RustCore.extractZip(f, outDir) ?: "Failed"
+                            val r = if (isExtraArchive(lower)) RustCore.extractExtraArchive(f, outDir)
+                            else RustCore.extractZip(f, outDir)
+                            runOnUiThread { refreshBoth() }
+                            "${r ?: "Failed"}\nOutput: ${outDir.absolutePath}"
                         }
                     }
                     9 -> {
                         val outZip = File(f.parentFile, f.nameWithoutExtension + ".zip")
                         runAsync("ZIP: ${outZip.name}") { RustCore.createZip(f, outZip) ?: "Failed" }
+                    }
+                    10 -> if (f.isDirectory) {
+                        val outApk = File(f.parentFile, f.name + "_rebuilt.apk")
+                        runAsync("Build APK: ${f.name}") {
+                            val r = if (RustCore.isAvailable) RustCore.nativeBuildApkFromDir(f.absolutePath, outApk.absolutePath) else null
+                            runOnUiThread { refreshBoth() }
+                            "${r ?: "Build failed"}\nOutput: ${outApk.absolutePath}\nNext: Auto-Sign before installing."
+                        }
+                    }
+                    11 -> if (f.isDirectory) {
+                        val outDex = File(f.parentFile, f.name + ".dex")
+                        runAsync("Build DEX: ${f.name}") {
+                            val r = if (RustCore.isAvailable) RustCore.nativeBuildDexFromSmaliDir(f.absolutePath, outDex.absolutePath) else null
+                            runOnUiThread { refreshBoth() }
+                            "${r ?: "Build failed"}\nOutput: ${outDex.absolutePath}"
+                        }
                     }
                 }
             }
@@ -956,29 +1078,248 @@ class MainActivity : AppCompatActivity() {
     private fun showApkMenu(apk: File) {
         val lower = apk.name.lowercase(Locale.ROOT)
         val isBundle = lower.endsWith(".apks") || lower.endsWith(".xapk") || lower.endsWith(".apkm")
+
+        // Load real APK icon/label/version via PackageManager (instant, non-blocking for bundles)
+        val pkgInfo = if (!isBundle) {
+            runCatching { packageManager.getPackageArchiveInfo(apk.absolutePath, 0) }.getOrNull()
+        } else null
+        val appInfo = pkgInfo?.applicationInfo?.apply {
+            sourceDir = apk.absolutePath
+            publicSourceDir = apk.absolutePath
+        }
+        val appLabel = appInfo?.let { runCatching { packageManager.getApplicationLabel(it).toString() }.getOrNull() }
+            ?.takeIf { it.isNotBlank() } ?: apk.nameWithoutExtension
+        val appIcon = appInfo?.let { runCatching { packageManager.getApplicationIcon(it) }.getOrNull() }
+        val verText = if (isBundle) {
+            "Split Bundle  ·  ${formatSize(apk.length())}"
+        } else if (pkgInfo != null) {
+            val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo.longVersionCode else @Suppress("DEPRECATION") pkgInfo.versionCode.toLong()
+            "v${pkgInfo.versionName ?: "?"} ($code)  ·  ${formatSize(apk.length())}"
+        } else {
+            "APK  ·  ${formatSize(apk.length())}"
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(10))
+            setBackgroundColor(surfaceColor)
+        }
+
+        // Hero Card (AP Manager apk_display.xml style)
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = GradientDrawable().apply {
+                setColor(panelColor)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), borderColor)
+            }
+        }
+        val iconView = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            if (appIcon != null) setImageDrawable(appIcon)
+            else setImageResource(com.rustmanager.app.R.drawable.ic_mt_apk)
+            layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+        }
+        val heroText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
+        }
+        heroText.addView(TextView(this).apply {
+            text = appLabel
+            setTextColor(fgColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        heroText.addView(TextView(this).apply {
+            text = verText
+            setTextColor(accentColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            typeface = Typeface.MONOSPACE
+            setPadding(0, dp(3), 0, 0)
+        })
+        hero.addView(iconView)
+        hero.addView(heroText)
+        container.addView(hero)
+
+        // Metadata Card
+        val metaCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply {
+                setColor(panelColor)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), borderColor)
+            }
+        }
+        fun addMetaRow(k: String, v: String): TextView {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(4), 0, dp(4))
+            }
+            row.addView(TextView(this).apply {
+                text = k
+                setTextColor(mutedColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            })
+            val vv = TextView(this).apply {
+                text = v
+                setTextColor(fgColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                typeface = Typeface.MONOSPACE
+                gravity = Gravity.END
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) }
+            }
+            row.addView(vv)
+            metaCard.addView(row)
+            return vv
+        }
+        addMetaRow("File", apk.name)
+        val pkgVal = addMetaRow("Package", pkgInfo?.packageName ?: if (isBundle) "Split APK Archive" else "Reading...")
+        val sdkVal = if (pkgInfo?.applicationInfo != null) {
+            val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) pkgInfo.applicationInfo!!.minSdkVersion.toString() else "?"
+            addMetaRow("SDK", "min $min  /  target ${pkgInfo.applicationInfo!!.targetSdkVersion}")
+        } else null
+        val protVal = addMetaRow("Status", "Scanning in Rust...")
+
+        container.addView(metaCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
+
+        // Async Rust quick scan (non-blocking)
+        io.execute {
+            val manifest = if (!isBundle && pkgInfo == null) RustCore.readManifest(apk) else null
+            val audit = RustCore.auditApkProtection(apk)
+            val statusLine = audit?.lineSequence()?.firstOrNull { it.startsWith("STATUS:") }?.removePrefix("STATUS:")?.trim()
+                ?: if (isBundle) "READY_TO_MERGE" else "OK"
+            val pkgFromRust = manifest?.lineSequence()?.firstOrNull { it.startsWith("Package", true) }?.substringAfter(":")?.trim()
+            runOnUiThread {
+                if (!pkgFromRust.isNullOrEmpty()) pkgVal.text = pkgFromRust
+                protVal.text = statusLine
+                protVal.setTextColor(
+                    if (statusLine.contains("PAIRIP") || statusLine.contains("PACKER")) Color.parseColor("#FFB74D")
+                    else Color.parseColor("#66BB6A")
+                )
+                sdkVal?.visibility = View.VISIBLE
+            }
+        }
+
+        // Action Bar:
+        //  - APK    -> View | Install | More
+        //  - Bundle -> AntiSplit | View | Install | More
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(2))
+        }
+        val dialog = AlertDialog.Builder(this).setView(container).create()
+
+        fun actionChip(label: String, primary: Boolean, onClick: () -> Unit): Button =
+            Button(this).apply {
+                text = label
+                isAllCaps = false
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(if (primary) Color.WHITE else fgColor)
+                minWidth = 0; minimumWidth = 0
+                minHeight = 0; minimumHeight = 0
+                setPadding(dp(6), dp(8), dp(6), dp(8))
+                background = GradientDrawable().apply {
+                    setColor(if (primary) accentColor else panelColor)
+                    cornerRadius = dp(7).toFloat()
+                    if (!primary) setStroke(dp(1), borderColor)
+                }
+                setOnClickListener {
+                    dialog.dismiss()
+                    onClick()
+                }
+            }
+
+        val lpBtn = { LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(3); marginEnd = dp(3) } }
+        if (isBundle) {
+            btnRow.addView(actionChip("View", false) { viewArchiveInPane(apk) }, lpBtn())
+            btnRow.addView(actionChip("AntiSplit", true) { runAntiSplit(apk, autoInstall = false) }, lpBtn())
+            btnRow.addView(actionChip("Install", false) { runAntiSplit(apk, autoInstall = true) }, lpBtn())
+            btnRow.addView(actionChip("More", false) { showApkMoreMenu(apk, true) }, lpBtn())
+        } else {
+            btnRow.addView(actionChip("View", false) { viewArchiveInPane(apk) }, lpBtn())
+            btnRow.addView(actionChip("Install", true) { installApk(apk) }, lpBtn())
+            btnRow.addView(actionChip("More", false) { showApkMoreMenu(apk, false) }, lpBtn())
+        }
+        container.addView(btnRow)
+        dialog.show()
+    }
+
+    private fun installApk(apk: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, "Allow 'Install unknown apps' for Rust Manager", Toast.LENGTH_LONG).show()
+            runCatching {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            }
+            return
+        }
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }.onFailure {
+            Toast.makeText(this, "Install failed: ${it.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showApkMoreMenu(apk: File, isBundle: Boolean) {
         val actions = mutableListOf(
+            // 1. Browse & Extract
+            "View (Browse APK Contents in Pane)",
+            "Extract APK Here (Pure Rust)",
+            // 2. DEX & Code
+            "Browse DEX Classes (Smali / Java / C / Py)",
+            "Search All DEX (Class/Method/String)",
+            "Scan DEX Summary (Rust)",
+            // 3. Manifest & Resources
             "Quick Manifest (Rust)",
+            "Edit AndroidManifest.xml (Rust)",
+            "Browse / Filter ARSC Strings (Rust)",
+            "ARSC Summary (Rust)",
+            // 4. Clone, Sign & Align
+            "Clone APK / Rename Package (Rust)",
+            "Sign APK V1+V2+V3 (Rust)",
+            "Verify Signature V1/V2/V3 (Rust)",
+            "ZipAlign 16KB / 4B (Rust)",
+            // 5. Protection & Audits
             "PairIP / Split Protection Audit (Rust)",
             "Sanitize Split & Stamp Flags (Rust)",
-            "Verify Signature V1/V2/V3 (Rust)",
-            "Sign APK V1+V2+V3 (Rust)",
-            "Clone APK / Rename Package (Rust)",
-            "ZipAlign 16KB / 4B (Rust)",
             "16KB ELF Alignment Audit (Rust)",
-            "Scan DEX Summary (Rust)",
-            "Index DEX Classes (Rust)",
-            "ARSC Summary (Rust)",
+            // 6. Engines & Hash
             "Detect Game Engines (Rust)",
+            "Dump Engine Assets (Rust)",
             "Hash MD5/SHA1/SHA256/CRC32 (Rust)"
         )
         if (isBundle) actions.add(0, "AntiSplit → Single APK (Pure Rust)")
 
         AlertDialog.Builder(this)
-            .setTitle(apk.name)
+            .setTitle("More: ${apk.name}")
             .setItems(actions.toTypedArray()) { _, idx ->
                 val c = actions[idx]
                 when {
-                    c.startsWith("AntiSplit") -> runAntiSplit(apk)
+                    c.startsWith("AntiSplit") -> runAntiSplit(apk, autoInstall = false)
+                    c.startsWith("View (Browse") -> viewArchiveInPane(apk)
+                    c.startsWith("Extract APK") -> {
+                        val outDir = File(apk.parentFile, apk.nameWithoutExtension)
+                        runAsync("Extract: ${apk.name}") {
+                            val r = RustCore.extractZip(apk, outDir) ?: "Extract failed"
+                            runOnUiThread { refreshBoth() }
+                            "$r\nOutput: ${outDir.absolutePath}"
+                        }
+                    }
                     c.startsWith("Quick Manifest") -> runAsync(apk.name) { RustCore.readManifest(apk) ?: "Unavailable" }
                     c.startsWith("PairIP / Split") -> runAsync("Protection Audit: ${apk.name}") {
                         RustCore.auditApkProtection(apk) ?: "Audit failed"
@@ -991,6 +1332,10 @@ class MainActivity : AppCompatActivity() {
                             "$r\nOutput: ${out.absolutePath}\nNext: Run 1-Click Auto-Sign before installing."
                         }
                     }
+                    c.startsWith("Search All DEX") -> promptApkDexSearch(apk)
+                    c.startsWith("Browse DEX Classes") -> browseApkDexFiles(apk)
+                    c.startsWith("Edit AndroidManifest") -> openApkManifestEditor(apk)
+                    c.startsWith("Browse / Filter ARSC") -> promptApkArscSearch(apk)
                     c.startsWith("Verify Signature") -> runAsync(apk.name) { RustCore.verifyApk(apk) ?: "Unavailable" }
                     c.startsWith("Sign APK") -> promptSignApk(apk)
                     c.startsWith("Clone APK") -> promptCloneApk(apk)
@@ -1000,14 +1345,64 @@ class MainActivity : AppCompatActivity() {
                     }
                     c.startsWith("16KB ELF") -> runAsync("16KB Audit") { RustCore.audit16Kb(apk) ?: "No issues / unavailable" }
                     c.startsWith("Scan DEX") -> runAsync("DEX Summary") { RustCore.scanDex(apk) ?: "Unavailable" }
-                    c.startsWith("Index DEX") -> runAsync("DEX Classes") { RustCore.indexDexClasses(apk, 2000) ?: "Unavailable" }
                     c.startsWith("ARSC Summary") -> runAsync("ARSC") { RustCore.arscSummary(apk) ?: "Unavailable" }
                     c.startsWith("Detect Game") -> runAsync("Engine Scan") { RustCore.scanEngines(apk) ?: "No engines detected." }
+                    c.startsWith("Dump Engine") -> {
+                        val engineInp = EditText(this).apply {
+                            hint = "Engine ID (e.g. unity, unreal, godot, cocos)"
+                            setText("unity")
+                            setSingleLine(true)
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("Dump Engine Assets: ${apk.name}")
+                            .setView(engineInp)
+                            .setPositiveButton("Dump") { _, _ ->
+                                val eid = engineInp.text.toString().trim().ifEmpty { "unity" }
+                                val outDir = File(apk.parentFile, "${apk.nameWithoutExtension}_${eid}_dump")
+                                runAsync("Dump $eid") {
+                                    val r = RustCore.dumpEngine(apk, eid, outDir) ?: "Dump failed"
+                                    runOnUiThread { refreshBoth() }
+                                    "$r\nOutput: ${outDir.absolutePath}"
+                                }
+                            }
+                            .setNegativeButton("Cancel", null)
+                            .show()
+                    }
                     c.startsWith("Hash") -> runAsync("Hashes") { RustCore.hashAll(apk) ?: "Unavailable" }
                 }
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    private fun browseApkDexFiles(apk: File) {
+        Toast.makeText(this, "Extracting DEX list...", Toast.LENGTH_SHORT).show()
+        io.execute {
+            val safeName = apk.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val tmp = File(cacheDir, "rm_dex_$safeName")
+            tmp.deleteRecursively()
+            tmp.mkdirs()
+            RustCore.extractZip(apk, tmp)
+            val dexFiles = tmp.listFiles()
+                ?.filter { it.isFile && it.name.lowercase(Locale.ROOT).endsWith(".dex") }
+                ?.sortedBy { it.name.lowercase(Locale.ROOT) }
+                .orEmpty()
+            runOnUiThread {
+                if (dexFiles.isEmpty()) {
+                    Toast.makeText(this, "No classes*.dex found in APK", Toast.LENGTH_SHORT).show()
+                } else if (dexFiles.size == 1) {
+                    showDexClasses(dexFiles[0])
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle("Select DEX (${dexFiles.size})")
+                        .setItems(dexFiles.map { "${it.name} (${formatSize(it.length())})" }.toTypedArray()) { _, i ->
+                            showDexClasses(dexFiles[i])
+                        }
+                        .setNegativeButton("Close", null)
+                        .show()
+                }
+            }
+        }
     }
 
     private fun toggleFloatingOverlay() {
@@ -1115,14 +1510,109 @@ class MainActivity : AppCompatActivity() {
 
     private var lastLayoutXml: String? = null
 
+    private fun promptApkDexSearch(apk: File) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        val queryInp = EditText(this).apply {
+            hint = "Search class / method / string across ALL DEX..."
+            setSingleLine(true)
+        }
+        val modeGroup = arrayOf("All (Class + Method + String)", "Strings Only", "Classes Only")
+        var selectedMode = 0
+        box.addView(queryInp)
+        AlertDialog.Builder(this)
+            .setTitle("Multi-DEX Fast Search: ${apk.name}")
+            .setSingleChoiceItems(modeGroup, 0) { _, which -> selectedMode = which }
+            .setView(box)
+            .setPositiveButton("Search") { _, _ ->
+                val q = queryInp.text.toString().trim()
+                if (q.isEmpty()) return@setPositiveButton
+                runAsync("DEX Search: $q") {
+                    if (!RustCore.isAvailable) return@runAsync "Rust core unavailable"
+                    val res = RustCore.nativeSearchApkDexFast(apk.absolutePath, q, selectedMode, false, 300)
+                    res?.ifBlank { "No matches for '$q' across DEX files." } ?: "Search failed"
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun openApkManifestEditor(apk: File) {
+        Toast.makeText(this, "Extracting AndroidManifest.xml...", Toast.LENGTH_SHORT).show()
+        io.execute {
+            val tmp = File(cacheDir, "rm_xml_${System.nanoTime()}").apply { mkdirs() }
+            RustCore.extractZip(apk, tmp)
+            val manifest = File(tmp, "AndroidManifest.xml")
+            runOnUiThread {
+                if (manifest.isFile) {
+                    openEditor(manifest, isAxml = true)
+                } else {
+                    Toast.makeText(this, "AndroidManifest.xml not found in APK", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun promptApkArscSearch(apk: File) {
+        val filterInp = EditText(this).apply {
+            hint = "Optional filter (leave blank for summary)"
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("ARSC Browser: ${apk.name}")
+            .setView(filterInp)
+            .setPositiveButton("Scan") { _, _ ->
+                val filter = filterInp.text.toString().trim().lowercase(Locale.ROOT)
+                runAsync("ARSC: ${apk.name}") {
+                    val tmp = File(cacheDir, "rm_arsc_${System.nanoTime()}").apply { mkdirs() }
+                    RustCore.extractZip(apk, tmp)
+                    val arsc = File(tmp, "resources.arsc")
+                    val out = if (arsc.isFile) {
+                        val raw = RustCore.arscDetails(arsc) ?: RustCore.arscSummary(arsc) ?: "ARSC parse failed"
+                        if (filter.isEmpty()) raw else raw.lineSequence()
+                            .filter { it.lowercase(Locale.ROOT).contains(filter) }
+                            .take(400)
+                            .joinToString("\n")
+                            .ifEmpty { "No ARSC entries matching '$filter'." }
+                    } else {
+                        "resources.arsc not found in APK."
+                    }
+                    tmp.deleteRecursively()
+                    out
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun promptCloneApk(apk: File) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(8))
         }
-        val oldInp = EditText(this).apply { hint = "Original package (e.g. com.example.app)"; setSingleLine(true) }
-        val newInp = EditText(this).apply { hint = "New package (e.g. com.example.app2)"; setSingleLine(true) }
-        box.addView(oldInp); box.addView(newInp)
+        val detectedPkg = RustCore.readManifest(apk)
+            ?.lineSequence()
+            ?.firstOrNull { it.startsWith("Package", ignoreCase = true) }
+            ?.substringAfter(":")
+            ?.trim()
+            .orEmpty()
+        val oldInp = EditText(this).apply {
+            hint = "Original package (e.g. com.example.app)"
+            setText(detectedPkg)
+            setSingleLine(true)
+        }
+        val newInp = EditText(this).apply {
+            hint = "New package (e.g. com.example.app2)"
+            if (detectedPkg.isNotEmpty()) setText("${detectedPkg}.clone")
+            setSingleLine(true)
+        }
+        val autoSignCb = CheckBox(this).apply {
+            text = "Auto-Sign V1+V2+V3 after clone (ready to install)"
+            isChecked = true
+        }
+        box.addView(oldInp); box.addView(newInp); box.addView(autoSignCb)
         AlertDialog.Builder(this)
             .setTitle("Clone APK (Pure Rust)")
             .setView(box)
@@ -1130,47 +1620,99 @@ class MainActivity : AppCompatActivity() {
                 val oldPkg = oldInp.text.toString().trim()
                 val newPkg = newInp.text.toString().trim()
                 val outApk = File(apk.parentFile, apk.nameWithoutExtension + "_clone.apk")
+                val signedApk = File(apk.parentFile, apk.nameWithoutExtension + "_clone_signed.apk")
                 runAsync("Clone: ${apk.name}") {
-                    RustCore.cloneApk(apk, oldPkg, newPkg, outApk) ?: "Clone failed"
+                    val cloneRes = RustCore.cloneApk(apk, oldPkg, newPkg, outApk) ?: return@runAsync "Clone failed"
+                    val finalReport = if (autoSignCb.isChecked && outApk.isFile && !cloneRes.startsWith("ERROR")) {
+                        val signRes = RustCore.signApkAuto(outApk, signedApk) ?: "Auto-sign failed"
+                        "$cloneRes\n$signRes\nReady APK: ${signedApk.absolutePath}"
+                    } else {
+                        "$cloneRes\nOutput: ${outApk.absolutePath}"
+                    }
+                    runOnUiThread { refreshBoth() }
+                    finalReport
                 }
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun runAntiSplit(bundle: File) {
-        Toast.makeText(this, "AntiSplit running in pure Rust...", Toast.LENGTH_SHORT).show()
-        io.execute {
-            val tmp = File(cacheDir, "rs_merge_${System.nanoTime()}")
-            tmp.mkdirs()
-            val ext = RustCore.extractZip(bundle, tmp)
-            val apks = tmp.walkTopDown().filter { it.isFile && it.name.lowercase(Locale.ROOT).endsWith(".apk") }.toMutableList()
-            val baseIdx = apks.indexOfFirst { it.name.equals("base.apk", ignoreCase = true) }
-                .takeIf { it >= 0 }
-                ?: apks.indexOfFirst {
-                    val n = it.name.lowercase(Locale.ROOT)
-                    !n.startsWith("config.") && !n.startsWith("split_config.")
+    private fun runAntiSplit(bundle: File, autoInstall: Boolean = false) {
+        val executeMerge: (Boolean) -> Unit = { doSign ->
+            Toast.makeText(this, "AntiSplit running in pure Rust...", Toast.LENGTH_SHORT).show()
+            io.execute {
+                val tmp = File(cacheDir, "rs_merge_${System.nanoTime()}")
+                tmp.mkdirs()
+                val ext = RustCore.extractZip(bundle, tmp)
+                val apks = tmp.walkTopDown().filter { it.isFile && it.name.lowercase(Locale.ROOT).endsWith(".apk") }.toMutableList()
+                val baseIdx = apks.indexOfFirst { it.name.equals("base.apk", ignoreCase = true) }
+                    .takeIf { it >= 0 }
+                    ?: apks.indexOfFirst {
+                        val n = it.name.lowercase(Locale.ROOT)
+                        !n.startsWith("config.") && !n.startsWith("split_config.")
+                    }
+                if (baseIdx > 0) {
+                    val b = apks.removeAt(baseIdx)
+                    apks.add(0, b)
                 }
-            if (baseIdx > 0) {
-                val b = apks.removeAt(baseIdx)
-                apks.add(0, b)
+                val outApk = File(bundle.parentFile, bundle.nameWithoutExtension + "_rust_merged.apk")
+                val signedApk = File(bundle.parentFile, bundle.nameWithoutExtension + "_rust_merged_signed.apk")
+                val res = if (apks.size >= 2) RustCore.mergeSplits(apks, outApk) else "No split APKs found ($ext)"
+                val signedOk = doSign && outApk.isFile && res?.startsWith("OK") == true
+                val sRes = if (signedOk) RustCore.signApkAuto(outApk, signedApk) else null
+                tmp.deleteRecursively()
+                runOnUiThread {
+                    refreshBoth()
+                    if (autoInstall && sRes?.startsWith("ERROR") == false && signedApk.isFile) {
+                        installApk(signedApk)
+                    } else {
+                        val msg = if (sRes != null) "$res\n$sRes\nReady APK: ${signedApk.absolutePath}" else "$res\nOutput: ${outApk.absolutePath}"
+                        showReport("AntiSplit Result", msg)
+                    }
+                }
             }
-            val outApk = File(bundle.parentFile, bundle.nameWithoutExtension + "_rust_merged.apk")
-            val res = if (apks.size >= 2) RustCore.mergeSplits(apks, outApk) else "No split APKs found ($ext)"
-            tmp.deleteRecursively()
-            runOnUiThread { refreshBoth(); showReport("AntiSplit Result", "$res\nOutput: ${outApk.absolutePath}") }
         }
+        if (autoInstall) {
+            executeMerge(true)
+            return
+        }
+        val autoSignCb = CheckBox(this).apply {
+            text = "Auto-Sign V1+V2+V3 right after merge (1-click installable APK)"
+            isChecked = true
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("AntiSplit: ${bundle.name}")
+            .setView(autoSignCb)
+            .setPositiveButton("Merge") { _, _ -> executeMerge(autoSignCb.isChecked) }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun showDexClasses(dex: File) {
+        Toast.makeText(this, "Indexing ${dex.name}...", Toast.LENGTH_SHORT).show()
         io.execute {
-            val raw = RustCore.indexDexClasses(dex, 500) ?: "No classes."
-            val lines = raw.lineSequence().filter { it.isNotBlank() }.take(200).toList()
+            val raw = RustCore.indexDexClasses(dex, 2000)
+            val entries = raw.orEmpty()
+                .lineSequence()
+                .filter { it.contains('\t') }
+                .map { line ->
+                    val parts = line.split('\t')
+                    val desc = parts.getOrNull(1).orEmpty()
+                    val label = desc.removePrefix("L").removeSuffix(";")
+                    label to desc
+                }
+                .filter { it.second.isNotEmpty() }
+                .toList()
             runOnUiThread {
+                if (entries.isEmpty()) {
+                    Toast.makeText(this, "No classes found in ${dex.name}", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
                 AlertDialog.Builder(this)
-                    .setTitle("${dex.name} (${lines.size})")
-                    .setItems(lines.toTypedArray()) { _, i ->
-                        val desc = lines[i].split('\t').getOrNull(1) ?: return@setItems
+                    .setTitle("${dex.name} (${entries.size} classes)")
+                    .setItems(entries.map { it.first }.toTypedArray()) { _, i ->
+                        val desc = entries[i].second
                         startActivity(Intent(this, EditorActivity::class.java).apply {
                             putExtra(EditorActivity.EXTRA_PATH, dex.absolutePath)
                             putExtra(EditorActivity.EXTRA_TITLE, desc.substringAfterLast('/').removeSuffix(";"))
@@ -1367,33 +1909,33 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(parent.context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(7), dp(6), dp(6), dp(6))
+                setPadding(dp(8), dp(8), dp(6), dp(8))
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                val tv = TypedValue()
+                if (parent.context.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
+                    setBackgroundResource(tv.resourceId)
+                }
             }
-            val badge = TextView(parent.context).apply {
-                gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
-                typeface = Typeface.DEFAULT_BOLD
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
-                layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
+            val icon = ImageView(parent.context).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(9) }
             }
             val col = LinearLayout(parent.context).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val name = TextView(parent.context).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 setSingleLine(true)
                 ellipsize = TextUtils.TruncateAt.MIDDLE
             }
             val meta = TextView(parent.context).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
-                typeface = Typeface.MONOSPACE
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
                 setTextColor(mutedColor)
             }
             col.addView(name); col.addView(meta)
-            row.addView(badge); row.addView(col)
-            return FileVH(row, badge, name, meta)
+            row.addView(icon); row.addView(col)
+            return FileVH(row, icon, name, meta)
         }
 
         override fun getItemCount(): Int = items.size
@@ -1401,23 +1943,23 @@ class MainActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: FileVH, position: Int) {
             val f = items[position]
             val lower = f.name.lowercase(Locale.ROOT)
-            val (tag, colHex) = when {
-                f.name == ".." -> ".." to "#546E7A"
-                f.isDirectory -> "DIR" to "#FFB74D"
-                lower.endsWith(".apk") || lower.endsWith(".apks") || lower.endsWith(".xapk") -> "APK" to "#4CAF50"
-                lower.endsWith(".dex") -> "DEX" to "#29B6F6"
-                lower.endsWith(".arsc") -> "ARS" to "#AB47BC"
-                lower.endsWith(".xml") -> "XML" to "#FF7043"
-                lower.endsWith(".so") -> "SO" to "#EF5350"
-                lower.endsWith(".zip") || lower.endsWith(".7z") || lower.endsWith(".rar") -> "ZIP" to "#26C6DA"
-                lower.endsWith(".sh") -> "SH" to "#66BB6A"
-                else -> "TXT" to "#607D8B"
+            val iconRes = when {
+                f.name == ".." -> com.rustmanager.app.R.drawable.ic_mt_up
+                f.isDirectory -> com.rustmanager.app.R.drawable.ic_mt_folder
+                lower.endsWith(".apk") || lower.endsWith(".apks") || lower.endsWith(".xapk") || lower.endsWith(".apkm") ->
+                    com.rustmanager.app.R.drawable.ic_mt_apk
+                lower.endsWith(".zip") || lower.endsWith(".7z") || lower.endsWith(".rar")
+                    || lower.endsWith(".tar") || lower.endsWith(".gz") || lower.endsWith(".xz") || lower.endsWith(".zst") ->
+                    com.rustmanager.app.R.drawable.ic_mt_zip
+                lower.endsWith(".dex") || lower.endsWith(".xml") || lower.endsWith(".smali")
+                    || lower.endsWith(".java") || lower.endsWith(".kt") || lower.endsWith(".json")
+                    || lower.endsWith(".sh") || lower.endsWith(".py") || lower.endsWith(".c") || lower.endsWith(".rs") ->
+                    com.rustmanager.app.R.drawable.ic_mt_code
+                lower.endsWith(".so") || lower.endsWith(".arsc") || lower.endsWith(".bin") ->
+                    com.rustmanager.app.R.drawable.ic_mt_binary
+                else -> com.rustmanager.app.R.drawable.ic_mt_file
             }
-            holder.badge.text = tag
-            holder.badge.background = GradientDrawable().apply {
-                setColor(Color.parseColor(colHex))
-                cornerRadius = dp(6).toFloat()
-            }
+            holder.icon.setImageResource(iconRes)
             holder.name.text = if (f.name == "..") ".." else f.name
             holder.name.setTextColor(if (f.name == "..") mutedColor else fgColor)
             holder.meta.text = if (f.name == "..") {
@@ -1425,14 +1967,23 @@ class MainActivity : AppCompatActivity() {
             } else if (f.isDirectory) {
                 dateFmt.format(Date(f.lastModified()))
             } else {
-                "${formatSize(f.length())}  ${dateFmt.format(Date(f.lastModified()))}"
+                "${formatSize(f.length())}  ·  ${dateFmt.format(Date(f.lastModified()))}"
             }
             val isSel = selectedPaths.contains(f.absolutePath)
-            holder.itemView.setBackgroundColor(if (isSel) Color.parseColor("#334FC3F7") else Color.TRANSPARENT)
+            if (isSel) {
+                holder.itemView.setBackgroundColor(Color.parseColor("#334FC3F7"))
+            } else {
+                val tv = TypedValue()
+                if (holder.itemView.context.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
+                    holder.itemView.setBackgroundResource(tv.resourceId)
+                } else {
+                    holder.itemView.setBackgroundColor(Color.TRANSPARENT)
+                }
+            }
             holder.itemView.setOnClickListener { onFileClick(side, f) }
             holder.itemView.setOnLongClickListener { onFileLongClick(side, f) }
         }
     }
 
-    private class FileVH(v: View, val badge: TextView, val name: TextView, val meta: TextView) : RecyclerView.ViewHolder(v)
+    private class FileVH(v: View, val icon: ImageView, val name: TextView, val meta: TextView) : RecyclerView.ViewHolder(v)
 }

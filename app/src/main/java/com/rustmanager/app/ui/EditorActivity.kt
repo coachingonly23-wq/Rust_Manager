@@ -29,11 +29,16 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var editor: EditText
     private lateinit var lineNums: TextView
     private lateinit var findBar: LinearLayout
+    private lateinit var statusBar: TextView
     private var targetFile: File? = null
     private var isAxml = false
     private var classDesc: String? = null
     private var currentDexMode = "smali"
     private var wrapOn = false
+    private val undoStack = ArrayDeque<String>()
+    private val redoStack = ArrayDeque<String>()
+    private var lastSnapshot = ""
+    private var suppressHistory = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppTheme.apply(this)
@@ -81,13 +86,18 @@ class EditorActivity : AppCompatActivity() {
             header.addView(makeBarBtn("Java", accent) { loadDexMode("java") })
             header.addView(makeBarBtn("C", accent) { loadDexMode("c") })
             header.addView(makeBarBtn("Py", accent) { loadDexMode("python") })
+            header.addView(makeBarBtn("CFG", accent) { showSmaliCfg() })
         }
+        header.addView(makeBarBtn("↶", fg) { performUndo() })
+        header.addView(makeBarBtn("↷", fg) { performRedo() })
+        header.addView(makeBarBtn("Go", fg) { promptGotoLine() })
         header.addView(makeBarBtn("Find", fg) {
             findBar.visibility = if (findBar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         })
         header.addView(makeBarBtn("Wrap", fg) {
             wrapOn = !wrapOn
             editor.setHorizontallyScrolling(!wrapOn)
+            updateStatusBar()
         })
         if (targetFile != null && rawText == null) {
             header.addView(makeBarBtn("Save", accent) { saveFile() })
@@ -159,7 +169,21 @@ class EditorActivity : AppCompatActivity() {
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
                 override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: android.text.Editable?) { updateLineNumbers() }
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    updateLineNumbers()
+                    if (!suppressHistory) {
+                        val cur = s?.toString().orEmpty()
+                        if (cur != lastSnapshot && cur.length <= 120_000) {
+                            if (lastSnapshot.isNotEmpty()) {
+                                undoStack.addLast(lastSnapshot)
+                                while (undoStack.size > 40) undoStack.removeFirst()
+                                redoStack.clear()
+                            }
+                            lastSnapshot = cur
+                        }
+                    }
+                    updateStatusBar()
+                }
             })
         }
         codeRow.addView(lineNums, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
@@ -183,9 +207,9 @@ class EditorActivity : AppCompatActivity() {
                 setPadding(dp(6), dp(4), dp(6), dp(4))
             }
             val syms = if (isAxml) {
-                listOf("<", ">", "/>", "android:", "=\"", "\"", "true", "false")
+                listOf("    ", "<", ">", "/>", "android:", "=\"", "\"", "true", "false")
             } else {
-                listOf("->", ".", "(", ")", ";", ":", "Ljava/lang/String;", "v0", "p0", "const/4", "return-void")
+                listOf("    ", "->", ".", "(", ")", ";", ":", "Ljava/lang/String;", "v0", "p0", "const/4", "return-void")
             }
             for (s in syms) {
                 val b = Button(this).apply {
@@ -212,16 +236,109 @@ class EditorActivity : AppCompatActivity() {
             root.addView(scroll)
         }
 
+        root.addView(divider(border))
+        statusBar = TextView(this).apply {
+            setBackgroundColor(bar)
+            setTextColor(fg)
+            alpha = 0.8f
+            typeface = Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+            setPadding(dp(10), dp(3), dp(10), dp(3))
+            text = "Ready"
+        }
+        root.addView(statusBar)
+
         setContentView(root)
 
         if (rawText != null) {
-            editor.setText(rawText)
+            setEditorTextQuiet(rawText)
             highlightSyntax()
         } else if (classDesc != null) {
             loadDexMode("smali")
         } else {
             loadFile()
         }
+    }
+
+    private fun setEditorTextQuiet(text: String) {
+        suppressHistory = true
+        editor.setText(text)
+        lastSnapshot = text
+        undoStack.clear()
+        redoStack.clear()
+        suppressHistory = false
+        updateLineNumbers()
+        updateStatusBar()
+    }
+
+    private fun performUndo() {
+        if (undoStack.isEmpty()) {
+            Toast.makeText(this, "Nothing to undo", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val prev = undoStack.removeLast()
+        redoStack.addLast(editor.text.toString())
+        suppressHistory = true
+        editor.setText(prev)
+        editor.setSelection(prev.length)
+        lastSnapshot = prev
+        suppressHistory = false
+        updateStatusBar()
+    }
+
+    private fun performRedo() {
+        if (redoStack.isEmpty()) {
+            Toast.makeText(this, "Nothing to redo", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val next = redoStack.removeLast()
+        undoStack.addLast(editor.text.toString())
+        suppressHistory = true
+        editor.setText(next)
+        editor.setSelection(next.length)
+        lastSnapshot = next
+        suppressHistory = false
+        updateStatusBar()
+    }
+
+    private fun promptGotoLine() {
+        val inp = EditText(this).apply {
+            hint = "Line number (1..)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Go to Line")
+            .setView(inp)
+            .setPositiveButton("Jump") { _, _ ->
+                val target = (inp.text.toString().trim().toIntOrNull() ?: 1).coerceAtLeast(1)
+                val text = editor.text.toString()
+                var line = 1
+                var pos = 0
+                while (pos < text.length && line < target) {
+                    if (text[pos] == '\n') line++
+                    pos++
+                }
+                editor.requestFocus()
+                editor.setSelection(pos.coerceAtMost(text.length))
+                Toast.makeText(this, "Line $line", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun updateStatusBar() {
+        if (!::statusBar.isInitialized || !::editor.isInitialized) return
+        val txt = editor.text?.toString().orEmpty()
+        var lines = 1
+        for (ch in txt) if (ch == '\n') lines++
+        val mode = when {
+            isAxml -> "AXML"
+            classDesc != null -> currentDexMode.uppercase()
+            else -> targetFile?.extension?.uppercase()?.ifEmpty { "TEXT" } ?: "VIEW"
+        }
+        val wrap = if (wrapOn) "WRAP" else "NOWRAP"
+        statusBar.text = "$mode | Lines: $lines | Chars: ${txt.length} | $wrap | Undo: ${undoStack.size}"
     }
 
     private fun updateLineNumbers() {
@@ -299,7 +416,7 @@ class EditorActivity : AppCompatActivity() {
             } else {
                 runCatching { f.readText() }.getOrDefault("Unable to read file.")
             }
-            runOnUiThread { editor.setText(content); highlightSyntax() }
+            runOnUiThread { setEditorTextQuiet(content); highlightSyntax() }
         }
     }
 
@@ -319,10 +436,40 @@ class EditorActivity : AppCompatActivity() {
                 else -> RustCore.disassembleSmali(f, desc)
             }
             runOnUiThread {
-                editor.setText(content ?: "// Rust returned no output for $desc ($mode)")
+                setEditorTextQuiet(content ?: "// Rust returned no output for $desc ($mode)")
                 highlightSyntax()
             }
         }
+    }
+
+    private fun showSmaliCfg() {
+        val raw = editor.text?.toString().orEmpty()
+        if (raw.isBlank() || !RustCore.isAvailable) {
+            Toast.makeText(this, "Load Smali first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val methodInp = EditText(this).apply {
+            hint = "Method name (e.g. onCreate)"
+            setSingleLine(true)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Smali Control Flow Graph (Rust)")
+            .setView(methodInp)
+            .setPositiveButton("Build DOT") { _, _ ->
+                val m = methodInp.text.toString().trim()
+                io.execute {
+                    val dot = RustCore.nativeBuildSmaliFlowDot(null, raw, m) ?: "No CFG generated for '$m'."
+                    runOnUiThread {
+                        androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("CFG DOT: $m")
+                            .setMessage(dot.take(4000))
+                            .setPositiveButton("Close", null)
+                            .show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun saveFile() {

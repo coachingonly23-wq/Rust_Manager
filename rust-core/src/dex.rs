@@ -429,14 +429,60 @@ fn read_type_descriptor<'a>(
 
 /// Fast zero-allocation DEX class indexer across all `classes*.dex` entries in an APK.
 /// Output format per line: `dex_name\tclass_descriptor\tsuper_descriptor\taccess_flags_hex`
+fn append_dex_classes(dex_slice: &[u8], dex_label: &str, max_classes: usize, count: &mut usize, out: &mut String) {
+    if dex_slice.len() < 0x70 || &dex_slice[0..4] != b"dex\n" {
+        return;
+    }
+    let str_ids_size = u32_le(dex_slice, 0x38).unwrap_or(0) as usize;
+    let str_ids_off = u32_le(dex_slice, 0x3C).unwrap_or(0) as usize;
+    let type_ids_size = u32_le(dex_slice, 0x40).unwrap_or(0) as usize;
+    let type_ids_off = u32_le(dex_slice, 0x44).unwrap_or(0) as usize;
+    let class_defs_size = u32_le(dex_slice, 0x60).unwrap_or(0) as usize;
+    let class_defs_off = u32_le(dex_slice, 0x64).unwrap_or(0) as usize;
+
+    for i in 0..class_defs_size {
+        if *count >= max_classes {
+            break;
+        }
+        let Some(def_off) = i.checked_mul(32).and_then(|x| class_defs_off.checked_add(x)) else {
+            break;
+        };
+        if def_off + 32 > dex_slice.len() {
+            break;
+        }
+        let class_idx = u32_le(dex_slice, def_off).unwrap_or(0xFFFF_FFFF);
+        let access_flags = u32_le(dex_slice, def_off + 4).unwrap_or(0);
+        let super_idx = u32_le(dex_slice, def_off + 8).unwrap_or(0xFFFF_FFFF);
+
+        let Some(cls_desc) = read_type_descriptor(
+            dex_slice, str_ids_size, str_ids_off, type_ids_size, type_ids_off, class_idx,
+        ) else {
+            continue;
+        };
+        let super_desc = read_type_descriptor(
+            dex_slice, str_ids_size, str_ids_off, type_ids_size, type_ids_off, super_idx,
+        )
+        .unwrap_or("");
+        let _ = writeln!(out, "{dex_label}\t{cls_desc}\t{super_desc}\t{access_flags:x}");
+        *count += 1;
+    }
+}
+
 pub fn index_apk_dex_classes(data: &[u8], max_classes: usize) -> Result<String, String> {
     if max_classes == 0 {
         return Ok(String::new());
     }
-    let (cd_off, cd_end) = find_zip_cd_range(data)?;
     let mut out = String::with_capacity(64 * 1024);
-    let mut dex_buf: Vec<u8> = Vec::with_capacity(2 * 1024 * 1024);
     let mut count = 0usize;
+
+    // Support standalone raw .dex files directly!
+    if data.len() >= 0x70 && &data[0..4] == b"dex\n" {
+        append_dex_classes(data, "classes.dex", max_classes, &mut count, &mut out);
+        return Ok(out);
+    }
+
+    let (cd_off, cd_end) = find_zip_cd_range(data)?;
+    let mut dex_buf: Vec<u8> = Vec::with_capacity(2 * 1024 * 1024);
     let mut p = cd_off;
 
     while p + 46 <= cd_end && data[p..p + 4] == [0x50, 0x4B, 0x01, 0x02] && count < max_classes {
@@ -480,42 +526,7 @@ pub fn index_apk_dex_classes(data: &[u8], max_classes: usize) -> Result<String, 
             continue;
         };
 
-        if dex_slice.len() < 0x70 || &dex_slice[0..4] != b"dex\n" {
-            continue;
-        }
-        let str_ids_size = u32_le(dex_slice, 0x38).unwrap_or(0) as usize;
-        let str_ids_off = u32_le(dex_slice, 0x3C).unwrap_or(0) as usize;
-        let type_ids_size = u32_le(dex_slice, 0x40).unwrap_or(0) as usize;
-        let type_ids_off = u32_le(dex_slice, 0x44).unwrap_or(0) as usize;
-        let class_defs_size = u32_le(dex_slice, 0x60).unwrap_or(0) as usize;
-        let class_defs_off = u32_le(dex_slice, 0x64).unwrap_or(0) as usize;
-
-        for i in 0..class_defs_size {
-            if count >= max_classes {
-                break;
-            }
-            let Some(def_off) = i.checked_mul(32).and_then(|x| class_defs_off.checked_add(x)) else {
-                break;
-            };
-            if def_off + 32 > dex_slice.len() {
-                break;
-            }
-            let class_idx = u32_le(dex_slice, def_off).unwrap_or(0xFFFF_FFFF);
-            let access_flags = u32_le(dex_slice, def_off + 4).unwrap_or(0);
-            let super_idx = u32_le(dex_slice, def_off + 8).unwrap_or(0xFFFF_FFFF);
-
-            let Some(cls_desc) = read_type_descriptor(
-                dex_slice, str_ids_size, str_ids_off, type_ids_size, type_ids_off, class_idx,
-            ) else {
-                continue;
-            };
-            let super_desc = read_type_descriptor(
-                dex_slice, str_ids_size, str_ids_off, type_ids_size, type_ids_off, super_idx,
-            )
-            .unwrap_or("");
-            let _ = writeln!(out, "{name}\t{cls_desc}\t{super_desc}\t{access_flags:x}");
-            count += 1;
-        }
+        append_dex_classes(dex_slice, &name, max_classes, &mut count, &mut out);
     }
     Ok(out)
 }

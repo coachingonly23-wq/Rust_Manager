@@ -214,6 +214,7 @@ pub fn clone_apk_rust(
         if src_meta.len() < 22 || src_meta.len() > crate::MAX_ENGINE_MMAP_BYTES {
             return Err("APK size out of mmap range".to_string());
         }
+        // SAFETY: Read-only mmap bounded by MAX_ENGINE_MMAP_BYTES.
         let src_mmap = unsafe { memmap2::Mmap::map(&src_file) }.map_err(|e| e.to_string())?;
         crate::fs_ops::extract_zip_to_dir(&src_mmap[..], &tmp_str)?;
         // Strip old signatures
