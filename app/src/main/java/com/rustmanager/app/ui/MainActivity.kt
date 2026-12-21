@@ -935,6 +935,7 @@ class MainActivity : AppCompatActivity() {
                 when (idx) {
                     0 -> onFileClick(side, f)
                     1 -> if (f.isFile) runAsync("Hex: ${f.name}") { RustCore.hexDump(f, 0L, 16384) ?: "Empty/failed" }
+                         else Toast.makeText(this, "Hex View works on files only", Toast.LENGTH_SHORT).show()
                     2 -> promptPropsChmod(f)
                     3 -> if (f.isFile) {
                         val first = compareFileA
@@ -947,7 +948,7 @@ class MainActivity : AppCompatActivity() {
                                 RustCore.diffFiles(first, f) ?: "Diff failed"
                             }
                         }
-                    }
+                    } else Toast.makeText(this, "Use Tools → Compare Folders for directories", Toast.LENGTH_SHORT).show()
                     4 -> io.execute {
                         runCatching { f.copyRecursively(File(otherDir, f.name), overwrite = true) }
                         runOnUiThread { refreshBoth(); Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show() }
@@ -1341,7 +1342,11 @@ class MainActivity : AppCompatActivity() {
                     c.startsWith("Clone APK") -> promptCloneApk(apk)
                     c.startsWith("ZipAlign") -> {
                         val out = File(apk.parentFile, apk.nameWithoutExtension + "_aligned.apk")
-                        runAsync("ZipAlign") { RustCore.zipAlign(apk, out) ?: "Failed" }
+                        runAsync("ZipAlign") {
+                            val r = RustCore.zipAlign(apk, out) ?: "Failed"
+                            runOnUiThread { refreshBoth() }
+                            "$r\nOutput: ${out.absolutePath}"
+                        }
                     }
                     c.startsWith("16KB ELF") -> runAsync("16KB Audit") { RustCore.audit16Kb(apk) ?: "No issues / unavailable" }
                     c.startsWith("Scan DEX") -> runAsync("DEX Summary") { RustCore.scanDex(apk) ?: "Unavailable" }
