@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rust Manager</string>
+    <string name="layout_inspector_desc">On-demand view hierarchy capture for Rust Manager Layout Inspector. Analyzed locally in pure Rust.</string>
+</resources>

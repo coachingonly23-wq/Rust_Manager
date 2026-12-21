@@ -1,0 +1,13 @@
+[package]
+name = "rv-tools"
+version = "0.1.0"
+edition = "2021"
+description = "Independent Rust reverse-engineering toolkit: APK/DEX/AXML/smali analysis, disassembly, assembly, signing and decompilation in a single rv binary"
+license = "MIT"
+
+[lib]
+name = "rv_tools"
+path = "src/lib.rs"
+
+[profile.release]
+debug = false

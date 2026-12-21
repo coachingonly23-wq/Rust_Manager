@@ -1,0 +1,32 @@
+[package]
+name = "rust_manager_core"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_manager_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+crc32fast = "1.4"
+flate2 = { version = "1.0", default-features = false, features = ["rust_backend"] }
+jni = { version = "0.21", default-features = false }
+lzma-rs = "0.3"
+md-5 = "0.10"
+memchr = "2.7"
+memmap2 = "0.9"
+apkscope-core = { path = "vendor/apkscope-core" }
+rarchive = { path = "vendor/rarchive" }
+rv-tools = { path = "vendor/rv-tools" }
+ruzstd = "0.9"
+sevenz-rust2 = { version = "0.27", default-features = false }
+sha1 = "0.10"
+sha2 = "0.10"
+tar = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 1. Dark (MT Charcoal) -->
+    <style name="Theme.RustManager.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF2196F3</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSurface">#FF1E1E1E</item>
+        <item name="colorSurfaceContainerLowest">#FF121212</item>
+        <item name="colorSurfaceContainerLow">#FF181819</item>
+        <item name="colorSurfaceContainer">#FF252526</item>
+        <item name="colorSurfaceContainerHigh">#FF2D2D30</item>
+        <item name="colorOutlineVariant">#FF3C3C40</item>
+        <item name="colorOnSurface">#FFE6E6E6</item>
+        <item name="colorOnSurfaceVariant">#FF9DA0A6</item>
+        <item name="android:windowBackground">#FF121212</item>
+        <item name="android:statusBarColor">#FF181819</item>
+        <item name="android:navigationBarColor">#FF181819</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActivityTransitions">false</item>
+    </style>
+
+    <!-- 2. Grey (Graphite Slate) -->
+    <style name="Theme.RustManager.Grey" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF29B6F6</item>
+        <item name="colorOnPrimary">#FF001F2E</item>
+        <item name="colorSurface">#FF252A32</item>
+        <item name="colorSurfaceContainerLowest">#FF1E2228</item>
+        <item name="colorSurfaceContainerLow">#FF1B1F25</item>
+        <item name="colorSurfaceContainer">#FF2B313B</item>
+        <item name="colorSurfaceContainerHigh">#FF323945</item>
+        <item name="colorOutlineVariant">#FF434C5B</item>
+        <item name="colorOnSurface">#FFF1F5F9</item>
+        <item name="colorOnSurfaceVariant">#FFB0BAC7</item>
+        <item name="android:windowBackground">#FF1E2228</item>
+        <item name="android:statusBarColor">#FF1B1F25</item>
+        <item name="android:navigationBarColor">#FF1B1F25</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActivityTransitions">false</item>
+    </style>
+
+    <!-- 3. Black (AMOLED Pure Black) -->
+    <style name="Theme.RustManager.Black" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF4FC3F7</item>
+        <item name="colorOnPrimary">#FF001F2E</item>
+        <item name="colorSurface">#FF0A0D12</item>
+        <item name="colorSurfaceContainerLowest">#FF000000</item>
+        <item name="colorSurfaceContainerLow">#FF000000</item>
+        <item name="colorSurfaceContainer">#FF10141B</item>
+        <item name="colorSurfaceContainerHigh">#FF161C26</item>
+        <item name="colorOutlineVariant">#FF242D3B</item>
+        <item name="colorOnSurface">#FFF1F5F9</item>
+        <item name="colorOnSurfaceVariant">#FF94A3B8</item>
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:statusBarColor">#FF000000</item>
+        <item name="android:navigationBarColor">#FF000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActivityTransitions">false</item>
+    </style>
+
+    <!-- 4. Light (Crisp MT Web Light) -->
+    <style name="Theme.RustManager.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF0288D1</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSurface">#FFFFFFFF</item>
+        <item name="colorSurfaceContainerLowest">#FFF1F3F6</item>
+        <item name="colorSurfaceContainerLow">#FFF7F9FC</item>
+        <item name="colorSurfaceContainer">#FFEBEFF5</item>
+        <item name="colorSurfaceContainerHigh">#FFE0E6EE</item>
+        <item name="colorOutlineVariant">#FFD5DBE3</item>
+        <item name="colorOnSurface">#FF1C2026</item>
+        <item name="colorOnSurfaceVariant">#FF5E6673</item>
+        <item name="android:windowBackground">#FFF1F3F6</item>
+        <item name="android:statusBarColor">#FFF7F9FC</item>
+        <item name="android:navigationBarColor">#FFF7F9FC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowActivityTransitions">false</item>
+    </style>
+
+    <!-- 5. Yellow (Warm Sepia Cream Paper) -->
+    <style name="Theme.RustManager.Yellow" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FFB86B00</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSurface">#FFFAF3E0</item>
+        <item name="colorSurfaceContainerLowest">#FFF4ECD8</item>
+        <item name="colorSurfaceContainerLow">#FFEDE1C4</item>
+        <item name="colorSurfaceContainer">#FFF7EFDA</item>
+        <item name="colorSurfaceContainerHigh">#FFEAE0C6</item>
+        <item name="colorOutlineVariant">#FFCFC09C</item>
+        <item name="colorOnSurface">#FF2E2618</item>
+        <item name="colorOnSurfaceVariant">#FF6E5F45</item>
+        <item name="android:windowBackground">#FFF4ECD8</item>
+        <item name="android:statusBarColor">#FFEDE1C4</item>
+        <item name="android:navigationBarColor">#FFEDE1C4</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowActivityTransitions">false</item>
+    </style>
+
+</resources>
