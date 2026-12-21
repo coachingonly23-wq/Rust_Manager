@@ -87,7 +87,7 @@ class EditorActivity : AppCompatActivity() {
         })
         header.addView(makeBarBtn("Wrap", fg) {
             wrapOn = !wrapOn
-            editor.isHorizontallyScrollable = !wrapOn
+            editor.setHorizontallyScrolling(!wrapOn)
         })
         if (targetFile != null && rawText == null) {
             header.addView(makeBarBtn("Save", accent) { saveFile() })
@@ -154,7 +154,7 @@ class EditorActivity : AppCompatActivity() {
             typeface = Typeface.MONOSPACE
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.TOP or Gravity.START
-            isHorizontallyScrollable = true
+            setHorizontallyScrolling(true)
             setPadding(dp(8), dp(8), dp(10), dp(8))
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
