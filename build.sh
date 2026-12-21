@@ -13,7 +13,7 @@ chmod +x gradlew
 echo "=== 1. Building pure-Rust core (4 ABIs, 16 KB aligned, opt-level=3) ==="
 cd rust-core
 RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" \
-  cargo ndk -t armeabi-v7a -t arm64-v8a -t x86 -t x86_64 --platform 23 \
+  cargo ndk -t armeabi-v7a -t arm64-v8a -t x86 -t x86_64 --platform 24 \
   -o ../app/src/main/jniLibs -- build --release
 cd ..
 
