@@ -22,6 +22,7 @@ const REPLACEMENTS: &[(&[u8], &[u8])] = &[
     (b"splitTypes", b"__sptTypes"),
 ];
 
+#[allow(dead_code)]
 pub fn sanitize_axml(data: &[u8]) -> Vec<u8> {
     sanitize_axml_with_report(data).0
 }
